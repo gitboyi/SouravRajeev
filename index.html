@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sourav Rajeev K | Software Engineer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- GSAP for animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --secondary: #7000ff;
+            --bg-dark: #050505;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            color: white;
+            overflow-x: hidden;
+            cursor: none; /* Custom cursor */
+        }
+
+        h1, h2, h3, h4 {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(var(--secondary), var(--primary));
+            border-radius: 4px;
+        }
+
+        /* 3D Canvas Background */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.6;
+        }
+
+        /* Custom Cursor */
+        .cursor-dot, .cursor-outline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        .cursor-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--primary);
+        }
+        .cursor-outline {
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--primary);
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+        }
+
+        /* Glassmorphism */
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+        
+        /* 3D Tilt Effect on Hover */
+        .tilt-card {
+            transform-style: preserve-3d;
+            perspective: 1000px;
+        }
+        .tilt-card:hover {
+            border-color: rgba(0, 242, 255, 0.3);
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.1);
+        }
+
+        /* Glitch Text Effect */
+        .glitch {
+            position: relative;
+        }
+        .glitch::before, .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-dark);
+        }
+        .glitch::before {
+            left: 2px;
+            text-shadow: -1px 0 red;
+            clip: rect(24px, 550px, 90px, 0);
+            animation: glitch-anim-2 3s infinite linear alternate-reverse;
+        }
+        .glitch::after {
+            left: -2px;
+            text-shadow: -1px 0 blue;
+            clip: rect(85px, 550px, 140px, 0);
+            animation: glitch-anim 2.5s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(10px, 9999px, 81px, 0); }
+            20% { clip: rect(68px, 9999px, 3px, 0); }
+            40% { clip: rect(55px, 9999px, 92px, 0); }
+            60% { clip: rect(23px, 9999px, 19px, 0); }
+            80% { clip: rect(74px, 9999px, 4px, 0); }
+            100% { clip: rect(11px, 9999px, 26px, 0); }
+        }
+        @keyframes glitch-anim-2 {
+            0% { clip: rect(65px, 9999px, 100px, 0); }
+            20% { clip: rect(42px, 9999px, 7px, 0); }
+            40% { clip: rect(18px, 9999px, 11px, 0); }
+            60% { clip: rect(89px, 9999px, 60px, 0); }
+            80% { clip: rect(34px, 9999px, 5px, 0); }
+            100% { clip: rect(9px, 9999px, 83px, 0); }
+        }
+
+        /* Utilities */
+        .text-gradient {
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .nav-link::after {
+            content: '';
+            display: block;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: width 0.3s;
+        }
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        /* Image Masking */
+        .hex-image {
+            clip-path: polygon(10% 0, 100% 0%, 90% 100%, 0% 100%);
+            transition: clip-path 0.5s ease;
+        }
+        .hex-image:hover {
+            clip-path: polygon(0 0, 100% 0%, 100% 100%, 0% 100%);
+        }
+
+        .skill-tag {
+            transition: all 0.3s ease;
+        }
+        .skill-tag:hover {
+            background-color: var(--primary);
+            color: black;
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 242, 255, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Audio Elements (Generated by JS, fallback hidden) -->
+    
+    <!-- Custom Cursor -->
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <!-- 3D Background -->
+    <div id="canvas-container"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass-card border-none rounded-none border-b border-white/10 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <a href="#" class="text-2xl font-bold font-[Space Grotesk] tracking-tighter hover-sound" data-sound="click">
+                SR<span class="text-gradient">K.</span>
+            </a>
+            
+            <div class="hidden md:flex space-x-8">
+                <a href="#home" class="nav-link hover:text-[var(--primary)] transition-colors hover-sound">Home</a>
+                <a href="#about" class="nav-link hover:text-[var(--primary)] transition-colors hover-sound">About</a>
+                <a href="#skills" class="nav-link hover:text-[var(--primary)] transition-colors hover-sound">Skills</a>
+                <a href="#experience" class="nav-link hover:text-[var(--primary)] transition-colors hover-sound">Experience</a>
+                <a href="#projects" class="nav-link hover:text-[var(--primary)] transition-colors hover-sound">Projects</a>
+                <a href="#contact" class="nav-link hover:text-[var(--primary)] transition-colors hover-sound">Contact</a>
+            </div>
+
+            <!-- Mobile Menu Button -->
+            <button id="mobile-menu-btn" class="md:hidden text-2xl hover:text-[var(--primary)] hover-sound">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden absolute top-full left-0 w-full glass-card border-t border-white/10 p-4 md:hidden flex-col space-y-4">
+            <a href="#home" class="block hover:text-[var(--primary)] hover-sound">Home</a>
+            <a href="#about" class="block hover:text-[var(--primary)] hover-sound">About</a>
+            <a href="#skills" class="block hover:text-[var(--primary)] hover-sound">Skills</a>
+            <a href="#projects" class="block hover:text-[var(--primary)] hover-sound">Projects</a>
+            <a href="#contact" class="block hover:text-[var(--primary)] hover-sound">Contact</a>
+        </div>
+    </nav>
+
+    <main>
+        <!-- Hero Section -->
+        <section id="home" class="min-h-screen flex items-center justify-center relative pt-20">
+            <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
+                <div class="space-y-6 z-10">
+                    <div class="inline-block px-4 py-1 rounded-full border border-[var(--primary)] text-[var(--primary)] text-sm tracking-widest font-bold uppercase animate-pulse">
+                        Available for work
+                    </div>
+                    <h1 class="text-5xl md:text-7xl font-bold leading-tight">
+                        I am <br>
+                        <span class="glitch text-gradient" data-text="Sourav Rajeev">Sourav Rajeev</span>
+                    </h1>
+                    <h2 class="text-2xl md:text-3xl text-gray-400">
+                        Software Engineer
+                    </h2>
+                    <p class="text-gray-300 max-w-lg text-lg leading-relaxed">
+                        Crafting scalable applications and immersive web experiences. 
+                        Specialized in JavaScript, React, and modern web technologies.
+                    </p>
+                    <div class="flex flex-wrap gap-4 pt-4">
+                        <a href="#contact" class="px-8 py-3 bg-[var(--primary)] text-black font-bold rounded-full hover:bg-white transition-all transform hover:scale-105 hover-sound shadow-[0_0_20px_rgba(0,242,255,0.4)]">
+                            Contact Me
+                        </a>
+                        <a href="#projects" class="px-8 py-3 border border-white rounded-full hover:bg-white hover:text-black transition-all transform hover:scale-105 hover-sound">
+                            View Work
+                        </a>
+                        <a href="SouravRajeevK (1).pdf" target="_blank" class="px-8 py-3 glass-card rounded-full hover:border-[var(--primary)] transition-all transform hover:scale-105 hover-sound flex items-center gap-2">
+                            <i class="fas fa-download"></i> Resume
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Hero Image with Parallax Tilt -->
+                <div class="relative z-10 flex justify-center tilt-container">
+                    <div class="relative w-full max-w-md aspect-[4/5] tilt-card rounded-2xl overflow-hidden group">
+                        <!-- Decorative bg elements -->
+                        <div class="absolute inset-0 bg-gradient-to-tr from-[var(--secondary)] to-[var(--primary)] opacity-20 group-hover:opacity-40 transition-opacity"></div>
+                        <!-- Use placeholder if local file fails, logic in JS -->
+                        <img 
+                            src="c3303213-1637-4b9a-a1fb-d33309303e4e.jpg" 
+                            onerror="this.src='https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'"
+                            alt="Sourav Rajeev K" 
+                            class="w-full h-full object-cover mix-blend-luminosity hover:mix-blend-normal transition-all duration-700 transform group-hover:scale-110"
+                        >
+                        <div class="absolute bottom-0 left-0 w-full p-6 bg-gradient-to-t from-black to-transparent">
+                            <div class="text-xl font-bold">Kerala, India</div>
+                        </div>
+                    </div>
+                    <!-- Floating abstract elements -->
+                    <div class="absolute -top-10 -right-10 w-24 h-24 border-2 border-[var(--primary)] rounded-full animate-spin-slow opacity-50"></div>
+                    <div class="absolute -bottom-5 -left-5 w-32 h-32 border border-[var(--secondary)] rounded-full animate-bounce-slow opacity-50"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section id="about" class="py-20 relative">
+            <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
+                <div class="order-2 md:order-1 relative tilt-container">
+                    <div class="glass-card p-2 transform rotate-2 hover:rotate-0 transition-all duration-500">
+                         <img 
+                            src="9482c8a1-d0e4-4ba5-9ffc-8cfbeb2b859e.jpg" 
+                            onerror="this.src='https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'"
+                            alt="Sourav Casual" 
+                            class="w-full rounded-xl object-cover grayscale hover:grayscale-0 transition-all duration-500"
+                        >
+                    </div>
+                </div>
+                <div class="order-1 md:order-2 space-y-6">
+                    <h2 class="text-4xl font-bold text-gradient">About Me</h2>
+                    <p class="text-gray-300 leading-relaxed text-lg">
+                        I am an Associate Developer with over 2 years of experience in building and optimizing software solutions. 
+                        My journey started with a B.Tech in Computer Science from APJ Abdul Kalam Technological University (2016-2020).
+                    </p>
+                    <p class="text-gray-300 leading-relaxed text-lg">
+                        Currently working at <span class="text-[var(--primary)]">Codzoc Technolabs</span>, I focus on writing clean, efficient, and standardized code.
+                        I love solving problems and have a strong willingness to learn new technologies.
+                    </p>
+                    <div class="grid grid-cols-2 gap-4 pt-4">
+                        <div class="glass-card p-4 text-center hover:bg-white/5 transition-colors">
+                            <h3 class="text-3xl font-bold text-[var(--primary)]">2+</h3>
+                            <p class="text-sm text-gray-400">Years Experience</p>
+                        </div>
+                        <div class="glass-card p-4 text-center hover:bg-white/5 transition-colors">
+                            <h3 class="text-3xl font-bold text-[var(--secondary)]">7+</h3>
+                            <p class="text-sm text-gray-400">Projects Completed</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Skills Section -->
+        <section id="skills" class="py-20 bg-black/30">
+            <div class="max-w-7xl mx-auto px-6">
+                <h2 class="text-4xl font-bold text-center mb-16 text-gradient" data-aos="fade-up">Technical Arsenal</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Frontend -->
+                    <div class="glass-card p-8 hover:border-[var(--primary)] transition-colors group">
+                        <div class="text-4xl mb-4 text-[var(--primary)] group-hover:animate-bounce"><i class="fab fa-react"></i></div>
+                        <h3 class="text-2xl font-bold mb-6">Frontend</h3>
+                        <div class="flex flex-wrap gap-3">
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">React</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">Vue</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">Next.js</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">Nuxt</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">Redux</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">HTML/CSS</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">Tailwind</span>
+                        </div>
+                    </div>
+
+                    <!-- Backend -->
+                    <div class="glass-card p-8 hover:border-[var(--secondary)] transition-colors group">
+                        <div class="text-4xl mb-4 text-[var(--secondary)] group-hover:animate-bounce"><i class="fab fa-node-js"></i></div>
+                        <h3 class="text-2xl font-bold mb-6">Backend</h3>
+                        <div class="flex flex-wrap gap-3">
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">Node.js</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">Express.js</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">MongoDB</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">Python</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">Java</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">Postman</span>
+                        </div>
+                    </div>
+
+                    <!-- Languages -->
+                    <div class="glass-card p-8 hover:border-green-400 transition-colors group">
+                        <div class="text-4xl mb-4 text-green-400 group-hover:animate-bounce"><i class="fas fa-code"></i></div>
+                        <h3 class="text-2xl font-bold mb-6">Languages</h3>
+                        <div class="flex flex-wrap gap-3">
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">JavaScript</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">TypeScript</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">English (Fluent)</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">Malayalam (Native)</span>
+                            <span class="px-3 py-1 bg-white/10 rounded-full text-sm skill-tag">Hindi</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Experience Section -->
+        <section id="experience" class="py-20 relative overflow-hidden">
+            <div class="max-w-4xl mx-auto px-6">
+                <h2 class="text-4xl font-bold text-center mb-16 text-gradient">Experience</h2>
+                
+                <div class="relative border-l-2 border-white/10 pl-8 space-y-12">
+                    <!-- Current Job -->
+                    <div class="relative group">
+                        <div class="absolute -left-[41px] top-0 w-5 h-5 rounded-full bg-[var(--primary)] shadow-[0_0_15px_var(--primary)]"></div>
+                        <div class="glass-card p-6 hover:translate-x-2 transition-transform duration-300">
+                            <span class="text-sm text-[var(--primary)] font-bold">Nov 2022 - Present</span>
+                            <h3 class="text-2xl font-bold mt-1">Associate Software Developer</h3>
+                            <h4 class="text-gray-400 mb-4">Codzoc Technolabs | Kochi, Kerala</h4>
+                            <ul class="list-disc list-inside text-gray-300 space-y-2 text-sm">
+                                <li>Writing optimized, efficient, and standardized code adhering to industry guidelines.</li>
+                                <li>Integrating libraries like Axios, React Router DOM, Bootstrap, and Redux.</li>
+                                <li>Enhancing functionality, user experience, and state management in scalable projects.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Education -->
+                    <div class="relative group">
+                        <div class="absolute -left-[41px] top-0 w-5 h-5 rounded-full bg-white/20 group-hover:bg-[var(--secondary)] transition-colors"></div>
+                        <div class="glass-card p-6 hover:translate-x-2 transition-transform duration-300">
+                            <span class="text-sm text-gray-400 font-bold">2016 - 2020</span>
+                            <h3 class="text-2xl font-bold mt-1">B.Tech in Computer Science</h3>
+                            <h4 class="text-gray-400">APJ Abdul Kalam Technological University</h4>
+                            <p class="text-gray-300 mt-2 text-sm">St. Thomas College of Engineering & Technology</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Projects Section -->
+        <section id="projects" class="py-20 bg-black/30">
+            <div class="max-w-7xl mx-auto px-6">
+                <h2 class="text-4xl font-bold text-center mb-16 text-gradient">Featured Projects</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    
+                    <!-- Project 1 -->
+                    <div class="glass-card p-6 tilt-card group h-full flex flex-col hover-sound">
+                        <div class="h-40 bg-gradient-to-br from-gray-800 to-black rounded-lg mb-6 flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <i class="fas fa-gas-pump text-5xl text-[var(--primary)]"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-2 group-hover:text-[var(--primary)] transition-colors">Green Gears</h3>
+                        <p class="text-gray-400 text-sm mb-4 flex-grow">Website that fetches live fuel prices, includes a market page, mileage calculator, and dashboard.</p>
+                        <div class="flex justify-between items-center mt-4">
+                            <span class="text-xs font-mono text-gray-500">React / API</span>
+                            <a href="https://sourav-rajeev-k.github.io/greengears/" target="_blank" class="text-white hover:text-[var(--primary)]"><i class="fas fa-external-link-alt"></i> Live</a>
+                        </div>
+                    </div>
+
+                    <!-- Project 2 -->
+                    <div class="glass-card p-6 tilt-card group h-full flex flex-col hover-sound">
+                        <div class="h-40 bg-gradient-to-br from-gray-800 to-black rounded-lg mb-6 flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <i class="fas fa-heartbeat text-5xl text-red-500"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-2 group-hover:text-[var(--primary)] transition-colors">My Sugar Clinic</h3>
+                        <p class="text-gray-400 text-sm mb-4 flex-grow">Web app for consulting Doctors, tracking health records, diet plans with secure payment integration.</p>
+                        <div class="flex justify-between items-center mt-4">
+                            <span class="text-xs font-mono text-gray-500">MERN Stack</span>
+                        </div>
+                    </div>
+
+                    <!-- Project 3 -->
+                    <div class="glass-card p-6 tilt-card group h-full flex flex-col hover-sound">
+                        <div class="h-40 bg-gradient-to-br from-gray-800 to-black rounded-lg mb-6 flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <i class="fas fa-plane-departure text-5xl text-[var(--secondary)]"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-2 group-hover:text-[var(--primary)] transition-colors">Rehlati</h3>
+                        <p class="text-gray-400 text-sm mb-4 flex-grow">Tour booking web app with package browsing, secure login, payment integration, and easy navigation.</p>
+                        <div class="flex justify-between items-center mt-4">
+                            <span class="text-xs font-mono text-gray-500">Full Stack</span>
+                        </div>
+                    </div>
+
+                     <!-- Project 4 -->
+                     <div class="glass-card p-6 tilt-card group h-full flex flex-col hover-sound">
+                        <div class="h-40 bg-gradient-to-br from-gray-800 to-black rounded-lg mb-6 flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <i class="fas fa-gamepad text-5xl text-yellow-400"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-2 group-hover:text-[var(--primary)] transition-colors">Tic-Tac-Toe</h3>
+                        <p class="text-gray-400 text-sm mb-4 flex-grow">Multiplayer game played on a single system with simultaneous turns functionality.</p>
+                        <div class="flex justify-between items-center mt-4">
+                            <span class="text-xs font-mono text-gray-500">JS / Logic</span>
+                        </div>
+                    </div>
+                     <!-- Project 5 -->
+                     <div class="glass-card p-6 tilt-card group h-full flex flex-col hover-sound">
+                        <div class="h-40 bg-gradient-to-br from-gray-800 to-black rounded-lg mb-6 flex items-center justify-center group-hover:scale-105 transition-transform">
+                            <i class="fas fa-images text-5xl text-pink-400"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-2 group-hover:text-[var(--primary)] transition-colors">School Album</h3>
+                        <p class="text-gray-400 text-sm mb-4 flex-grow">Gallery website for school events with categorized displays and secure image uploads.</p>
+                        <div class="flex justify-between items-center mt-4">
+                            <span class="text-xs font-mono text-gray-500">Web App</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section id="contact" class="py-20 relative">
+            <div class="max-w-3xl mx-auto px-6 text-center">
+                <h2 class="text-4xl font-bold mb-8 text-gradient">Let's Connect</h2>
+                <div class="glass-card p-8 md:p-12">
+                    <p class="text-gray-300 mb-8 text-lg">
+                        Currently available for new opportunities. Whether you have a question or just want to say hi, I'll try my best to get back to you!
+                    </p>
+                    
+                    <div class="grid md:grid-cols-2 gap-8 mb-8">
+                        <a href="mailto:souravrajeevk7@gmail.com" class="flex items-center justify-center gap-3 p-4 bg-white/5 rounded-lg hover:bg-[var(--primary)] hover:text-black transition-colors hover-sound">
+                            <i class="fas fa-envelope text-xl"></i>
+                            souravrajeevk7@gmail.com
+                        </a>
+                        <a href="tel:+917356694908" class="flex items-center justify-center gap-3 p-4 bg-white/5 rounded-lg hover:bg-[var(--secondary)] hover:text-white transition-colors hover-sound">
+                            <i class="fas fa-phone text-xl"></i>
+                            +91 7356694908
+                        </a>
+                    </div>
+
+                    <div class="flex justify-center space-x-6 text-3xl">
+                        <a href="https://gitboyi.github.io/SouravRajeevK/" target="_blank" class="hover:text-[var(--primary)] hover:scale-125 transition-transform hover-sound"><i class="fas fa-globe"></i></a>
+                        <a href="#" class="hover:text-[var(--primary)] hover:scale-125 transition-transform hover-sound"><i class="fab fa-linkedin"></i></a>
+                        <a href="https://gitboyi.github.io/SouravRajeevK/" class="hover:text-[var(--primary)] hover:scale-125 transition-transform hover-sound"><i class="fab fa-github"></i></a>
+                    </div>
+                </div>
+                <footer class="mt-12 text-gray-500 text-sm">
+                    <p>&copy; 2025 Sourav Rajeev K. Built with 3D technologies.</p>
+                </footer>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // --- 1. Audio System (Synthesized sounds) ---
+        class AudioSynth {
+            constructor() {
+                this.ctx = null;
+                this.initialized = false;
+            }
+
+            init() {
+                if (!this.initialized) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    this.initialized = true;
+                }
+            }
+
+            playTone(freq, type, duration) {
+                if (!this.initialized) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                
+                gain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            }
+
+            playHover() {
+                this.playTone(400, 'sine', 0.1);
+            }
+
+            playClick() {
+                this.playTone(800, 'square', 0.15);
+            }
+        }
+
+        const audio = new AudioSynth();
+        
+        // Initialize audio on first click anywhere
+        document.addEventListener('click', () => audio.init(), { once: true });
+
+        // Add sound listeners to elements
+        document.querySelectorAll('.hover-sound').forEach(el => {
+            el.addEventListener('mouseenter', () => audio.playHover());
+            el.addEventListener('mousedown', () => audio.playClick());
+        });
+
+
+        // --- 2. Custom Cursor Logic ---
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+
+        window.addEventListener('mousemove', (e) => {
+            const posX = e.clientX;
+            const posY = e.clientY;
+
+            // Dot follows instantly
+            cursorDot.style.left = `${posX}px`;
+            cursorDot.style.top = `${posY}px`;
+
+            // Outline follows with lag (using GSAP for smoothness)
+            cursorOutline.animate({
+                left: `${posX}px`,
+                top: `${posY}px`
+            }, { duration: 500, fill: "forwards" });
+        });
+
+        // Add class to cursor on hoverable elements
+        document.querySelectorAll('a, button, .glass-card').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                cursorOutline.style.width = '60px';
+                cursorOutline.style.height = '60px';
+                cursorOutline.style.backgroundColor = 'rgba(0, 242, 255, 0.1)';
+            });
+            el.addEventListener('mouseleave', () => {
+                cursorOutline.style.width = '40px';
+                cursorOutline.style.height = '40px';
+                cursorOutline.style.backgroundColor = 'transparent';
+            });
+        });
+
+
+        // --- 3. Three.js 3D Background ---
+        const initThreeJS = () => {
+            const container = document.getElementById('canvas-container');
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+
+            // Particles
+            const particlesGeometry = new THREE.BufferGeometry();
+            const particlesCount = 2000;
+            const posArray = new Float32Array(particlesCount * 3);
+
+            for(let i = 0; i < particlesCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 15; // Spread
+            }
+
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.02,
+                color: 0x00f2ff,
+                transparent: true,
+                opacity: 0.8,
+            });
+
+            const particlesMesh = new THREE.Points(particlesGeometry, material);
+            scene.add(particlesMesh);
+
+            // Geometric Shapes
+            const geometry = new THREE.IcosahedronGeometry(1, 0);
+            const geoMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x7000ff, 
+                wireframe: true,
+                transparent: true,
+                opacity: 0.1
+            });
+            const geoMesh = new THREE.Mesh(geometry, geoMaterial);
+            geoMesh.position.set(2, 0, -2);
+            scene.add(geoMesh);
+
+            const geoMesh2 = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.2, 16, 100), new THREE.MeshBasicMaterial({ 
+                color: 0x00f2ff, 
+                wireframe: true,
+                transparent: true,
+                opacity: 0.1
+            }));
+            geoMesh2.position.set(-2, 1, -2);
+            scene.add(geoMesh2);
+
+            camera.position.z = 3;
+
+            // Mouse Interaction
+            let mouseX = 0;
+            let mouseY = 0;
+
+            document.addEventListener('mousemove', (event) => {
+                mouseX = event.clientX / window.innerWidth - 0.5;
+                mouseY = event.clientY / window.innerHeight - 0.5;
+            });
+
+            // Animation Loop
+            const clock = new THREE.Clock();
+
+            const animate = () => {
+                const elapsedTime = clock.getElapsedTime();
+
+                // Rotate entire particle system slowly
+                particlesMesh.rotation.y = elapsedTime * 0.05;
+                particlesMesh.rotation.x = mouseY * 0.2;
+                particlesMesh.rotation.y += mouseX * 0.2;
+
+                // Rotate shapes
+                geoMesh.rotation.x += 0.005;
+                geoMesh.rotation.y += 0.005;
+                geoMesh2.rotation.x -= 0.01;
+                geoMesh2.rotation.y -= 0.01;
+
+                // Parallax Movement based on mouse
+                camera.position.x += (mouseX * 0.5 - camera.position.x) * 0.05;
+                camera.position.y += (-mouseY * 0.5 - camera.position.y) * 0.05;
+
+                renderer.render(scene, camera);
+                requestAnimationFrame(animate);
+            };
+
+            animate();
+
+            // Resize Handler
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        };
+
+        initThreeJS();
+
+
+        // --- 4. Vanilla Tilt Logic for Cards ---
+        document.querySelectorAll('.tilt-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                const rotateX = ((y - centerY) / centerY) * -10; // Max rotation deg
+                const rotateY = ((x - centerX) / centerX) * 10;
+
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)';
+            });
+        });
+
+        // --- 5. Mobile Menu Toggle ---
+        const btn = document.getElementById('mobile-menu-btn');
+        const menu = document.getElementById('mobile-menu');
+
+        btn.addEventListener('click', () => {
+            menu.classList.toggle('hidden');
+            menu.classList.toggle('flex');
+        });
+
+        // --- 6. GSAP Animations ---
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Animate Sections on Scroll
+        const sections = document.querySelectorAll('section');
+        sections.forEach(section => {
+            gsap.from(section.children, {
+                y: 50,
+                opacity: 0,
+                duration: 1,
+                stagger: 0.2,
+                scrollTrigger: {
+                    trigger: section,
+                    start: "top 80%",
+                    toggleActions: "play none none reverse"
+                }
+            });
+        });
+
+    </script>
+</body>
+</html>
